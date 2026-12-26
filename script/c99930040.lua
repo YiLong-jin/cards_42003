@@ -195,16 +195,18 @@ function s.tg3(e,tp,eg,ep,ev,re,r,rp,chk)
 end
 
 function s.op3(e,tp,eg,ep,ev,re,r,rp)
-	-- 记住本效果的控制者，以及作为延迟效果来源的卡片
-	local owner=tp
+	-- 被改写的效果引用的是原效果发动者的「自己·对方」。
+	-- 因此后续延迟处理要记原效果发动者（对方），而不是这张卡的控制者。
+	local origin=Duel.GetChainInfo(ev,CHAININFO_TRIGGERING_PLAYER)
+	if origin==nil then origin=1-tp end
 	local src=e:GetHandler()
 	Duel.ChangeChainOperation(ev,function(e2,tp2,eg2,ep2,ev2,re2,r2,rp2)
-		s.delayedop(owner,src)
+		s.delayedop(origin,src)
 	end)
 end
 
--- 原连锁处理被替换成这个函数：仅登记「下个自己回合结束阶段」的延迟处理
-function s.delayedop(owner,src)
+-- 原连锁处理被替换成这个函数：登记原效果发动者「下个自己回合结束阶段」的延迟处理
+function s.delayedop(origin,src)
 	local e1=Effect.CreateEffect(src)
 	e1:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
 	e1:SetCode(EVENT_PHASE+PHASE_END)
@@ -213,18 +215,21 @@ function s.delayedop(owner,src)
 	e1:SetLabel(Duel.GetTurnCount())
 	e1:SetCondition(s.delaycon)
 	e1:SetOperation(s.delayop)
-	Duel.RegisterEffect(e1,owner)
+	Duel.RegisterEffect(e1,origin)
 end
 
 function s.delaycon(e,tp,eg,ep,ev,re,r,rp)
-	-- 只在自己以后回合的结束阶段发动
+	-- tp是原效果发动者。只在原效果发动者今后（严格晚于当前回合）的回合结束阶段发动。
+	-- 若在对方回合发动并改写，对方当前回合不会触发；我方下一个回合仍可正常游玩，
+	-- 直到对方的下一个回合结束时才结算。
 	return Duel.GetTurnPlayer()==tp and Duel.GetTurnCount()>e:GetLabel()
 end
 
 function s.delayop(e,tp,eg,ep,ev,re,r,rp)
 	e:Reset()
 	Duel.Hint(HINT_CARD,0,id)
-	-- 对方（tp的对手）场上所有卡回到持有者卡组
+	-- tp是原效果发动者；这里的「对方场上」是原效果发动者的对方，
+	-- 也就是改写这个效果的拉海洛控制者的场上。那些卡全部回到持有者卡组。
 	local g=Duel.GetMatchingGroup(aux.TRUE,tp,0,LOCATION_ONFIELD,nil)
 	if g:GetCount()>0 then
 		Duel.SendtoDeck(g,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)
