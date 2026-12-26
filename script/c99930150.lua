@@ -16,7 +16,7 @@
 
 【①的"1回合1次"与"卡1回合只能发动1张"】
   卡本身：SetCountLimit(1,id) —— 这个卡名的卡1回合只能发动1张
-  ①效果：SetCountLimit(1,id*10+1) —— ①自身1回合1次
+  ①效果：SetCountLimit(1,id+1) —— ①自身1回合1次
 
 【②的触发】EVENT_REMOVE，条件为"被除外的卡属于自己"。
   用 eg 组检查控制者/持有者是否为 tp。
@@ -45,7 +45,7 @@ function s.initial_effect(c)
 	e1:SetCategory(CATEGORY_REMOVE+CATEGORY_TOHAND+CATEGORY_SEARCH)
 	e1:SetType(EFFECT_TYPE_IGNITION)
 	e1:SetRange(LOCATION_FZONE)
-	e1:SetCountLimit(1,id*10+1)		-- ①1回合1次
+	e1:SetCountLimit(1,id+1)		-- ①1回合1次
 	e1:SetCost(s.cost1)
 	e1:SetTarget(s.tg1)
 	e1:SetOperation(s.op1)
@@ -59,7 +59,7 @@ function s.initial_effect(c)
 	e2:SetCode(EVENT_REMOVE)
 	e2:SetRange(LOCATION_FZONE)
 	e2:SetProperty(EFFECT_FLAG_DELAY)
-	e2:SetCountLimit(1,id*10+2)		-- ②1回合1次
+	e2:SetCountLimit(1,id+2)		-- ②1回合1次
 	e2:SetCondition(s.con2)
 	e2:SetTarget(s.tg2)
 	e2:SetOperation(s.op2)

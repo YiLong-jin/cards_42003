@@ -62,7 +62,7 @@ function s.initial_effect(c)
 	e2:SetCategory(CATEGORY_TOHAND)
 	e2:SetType(EFFECT_TYPE_IGNITION)
 	e2:SetRange(LOCATION_GRAVE)
-	e2:SetCountLimit(1,id*10+2)		-- ②1回合1次
+	e2:SetCountLimit(1,id+2)		-- ②1回合1次
 	e2:SetCost(s.cost2)
 	e2:SetTarget(s.tg2)
 	e2:SetOperation(s.op2)

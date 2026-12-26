@@ -16,8 +16,8 @@
 
 【计数】
   卡本身：SetCountLimit(1,id) —— 这个卡名的卡1回合只能发动1张
-  ①效果：SetCountLimit(1,id*10+1) —— ①1回合1次
-  ②效果：SetCountLimit(1,id*10+2) —— ②1回合1次
+  ①效果：SetCountLimit(1,id+1) —— ①1回合1次
+  ②效果：SetCountLimit(1,id+2) —— ②1回合1次
 
 【①二选一代价】墓地1张「星辉」卡 或 场上1个超量素材，
   与同系列其他卡一致的 hasoverlay 写法。
@@ -49,7 +49,7 @@ function s.initial_effect(c)
 	e1:SetCategory(CATEGORY_REMOVE+CATEGORY_SPECIAL_SUMMON)
 	e1:SetType(EFFECT_TYPE_IGNITION)
 	e1:SetRange(LOCATION_SZONE)
-	e1:SetCountLimit(1,id*10+1)		-- ①1回合1次
+	e1:SetCountLimit(1,id+1)		-- ①1回合1次
 	e1:SetCost(s.cost1)
 	e1:SetTarget(s.tg1)
 	e1:SetOperation(s.op1)
@@ -63,7 +63,7 @@ function s.initial_effect(c)
 	e2:SetCode(EVENT_REMOVE)
 	e2:SetRange(LOCATION_SZONE)
 	e2:SetProperty(EFFECT_FLAG_DELAY)
-	e2:SetCountLimit(1,id*10+2)		-- ②1回合1次
+	e2:SetCountLimit(1,id+2)		-- ②1回合1次
 	e2:SetCondition(s.con2)
 	e2:SetTarget(s.tg2)
 	e2:SetOperation(s.op2)

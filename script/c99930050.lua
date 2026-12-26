@@ -41,7 +41,7 @@ function s.initial_effect(c)
 	-- 连锁处理结束时本卡已经送去墓地，延迟到此时仍能确认它在墓地并发动②。
 	-- 实际能否发动由 s.con2 再次检查「这张卡在墓地存在」。
 	e2:SetRange(LOCATION_GRAVE+LOCATION_SZONE)
-	e2:SetCountLimit(1,id*10+2)		-- 这个卡名的②的效果1回合只能使用1次
+	e2:SetCountLimit(1,id+2)		-- 这个卡名的②的效果1回合只能使用1次
 	e2:SetCondition(s.con2)
 	e2:SetTarget(s.tg2)
 	e2:SetOperation(s.op2)

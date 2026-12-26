@@ -58,7 +58,7 @@ function s.initial_effect(c)
 	e2:SetType(EFFECT_TYPE_QUICK_O)
 	e2:SetCode(EVENT_FREE_CHAIN)
 	e2:SetRange(LOCATION_MZONE)
-	e2:SetCountLimit(1,id*10+2)
+	e2:SetCountLimit(1,id+2)
 	e2:SetCost(s.bancost)
 	e2:SetTarget(s.bantg)
 	e2:SetOperation(s.banop)
@@ -71,7 +71,7 @@ function s.initial_effect(c)
 	e3:SetType(EFFECT_TYPE_QUICK_O)
 	e3:SetCode(EVENT_CHAINING)
 	e3:SetRange(LOCATION_MZONE)
-	e3:SetCountLimit(1,id*10+3)
+	e3:SetCountLimit(1,id+3)
 	e3:SetCondition(s.negcon)
 	e3:SetTarget(s.negtg)
 	e3:SetOperation(s.negop)
@@ -185,24 +185,29 @@ end
 ------------------------------------------------------------
 function s.bancost(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
-	if chk==0 then return c:IsAbleToRemoveAsCost() end
+	-- 只要这张卡表侧在场且可以作为代价除外，就能发动②；
+	-- 与它当前有没有超量素材无关。
+	if chk==0 then return c:IsFaceup() and c:IsAbleToRemoveAsCost() end
 
 	-- 素材数必须在离场前记录（离场后素材送墓，除外中的卡不再持有素材）
 	e:SetLabel(c:GetOverlayCount())
-	Duel.Remove(c,POS_FACEUP,REASON_COST)
-
-	-- 回合结束时回到场上
-	local e1=Effect.CreateEffect(c)
-	e1:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-	e1:SetCode(EVENT_PHASE+PHASE_END)
-	e1:SetCountLimit(1)
-	e1:SetReset(RESET_PHASE+PHASE_END)
-	e1:SetOperation(s.retop)
-	Duel.RegisterEffect(e1,tp)
+	-- 「直到回合结束除外」必须带 REASON_TEMPORARY，
+	-- 否则结束阶段不能用 Duel.ReturnToField 回到场上。
+	if Duel.Remove(c,0,REASON_COST+REASON_TEMPORARY)>0 then
+		-- 回合结束时把被除外的这张卡送回场上
+		local e1=Effect.CreateEffect(c)
+		e1:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+		e1:SetCode(EVENT_PHASE+PHASE_END)
+		e1:SetCountLimit(1)
+		e1:SetLabelObject(c)
+		e1:SetReset(RESET_PHASE+PHASE_END)
+		e1:SetOperation(s.retop)
+		Duel.RegisterEffect(e1,tp)
+	end
 end
 
 function s.retop(e,tp,eg,ep,ev,re,r,rp)
-	local c=e:GetHandler()
+	local c=e:GetLabelObject()
 	if c:IsLocation(LOCATION_REMOVED) and c:IsFaceup() then
 		Duel.ReturnToField(c)
 	end
@@ -218,10 +223,11 @@ function s.bdfilter(c,e,tp)
 end
 
 function s.banop(e,tp,eg,ep,ev,re,r,rp)
-	-- 抽1张
+	-- 无论除外前有没有超量素材，都先抽1张
 	Duel.Draw(tp,1,REASON_EFFECT)
 
-	-- 除外前持有超量素材的场合，可以再从额外卡组特召巴德尔
+	-- 只有除外前持有超量素材的场合，才可以再选择从额外卡组特召巴德尔。
+	-- 没有素材时到此为止，②仍然正常发动并抽卡。
 	if e:GetLabel()<=0 then return end
 	if Duel.GetLocationCountFromEx(tp)<=0 then return end
 	if not Duel.IsExistingMatchingCard(s.bdfilter,tp,LOCATION_EXTRA,0,1,nil,e,tp) then return end
