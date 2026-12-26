@@ -50,7 +50,7 @@ function s.initial_effect(c)
 	e1:SetRange(LOCATION_HAND)
 	e1:SetHintTiming(0,TIMING_MAIN_END+TIMING_BATTLE_START+TIMING_BATTLE_END+TIMING_END_PHASE)
 	-- 规则上卡名是 99930000，故与那张卡共享"1回合只能使用1次"
-	e1:SetCountLimit(1,BASE_CODE)
+	e1:SetCountLimit(1,99930001)
 	e1:SetTarget(s.target)
 	e1:SetOperation(s.operation)
 	c:RegisterEffect(e1)
