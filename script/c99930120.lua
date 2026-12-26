@@ -52,6 +52,7 @@ function s.initial_effect(c)
 	e1:SetDescription(aux.Stringid(id,0))
 	e1:SetCategory(CATEGORY_SPECIAL_SUMMON)
 	e1:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
+	e1:SetProperty(EFFECT_FLAG_DELAY+EFFECT_FLAG_CARD_TARGET)
 	e1:SetCode(EVENT_SPSUMMON_SUCCESS)
 	e1:SetCountLimit(1,id+1)
 	e1:SetCondition(s.con1)
@@ -88,20 +89,22 @@ end
 ------------------------------------------------------------
 -- 除外的「星辉」卡（作为对象）
 function s.remfilter(c)
-	return c.Savior_Wuwa_Star
+	return c:IsFaceup() and c.Savior_Wuwa_Star
 end
 
 -- 额外卡组可特殊召唤的「星辉」超量怪兽
 function s.xyzfilter(c,e,tp)
 	return c:IsType(TYPE_XYZ) and c.Savior_Wuwa_Star
-		and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_XYZ,tp,true,false)
+		and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_XYZ,tp,false,false)
+		and Duel.GetLocationCountFromEx(tp,tp,nil,c)>0
 end
 
 ------------------------------------------------------------
 -- ① 条件与处理
 ------------------------------------------------------------
 function s.con1(e,tp,eg,ep,ev,re,r,rp)
-	return e:GetHandler():IsSummonType(SUMMON_TYPE_LINK)
+	local c=e:GetHandler()
+	return c:IsFaceup() and c:IsControler(tp)
 end
 
 function s.tg1(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
@@ -109,30 +112,18 @@ function s.tg1(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 		return chkc:IsLocation(LOCATION_REMOVED) and chkc:IsControler(tp) and s.remfilter(chkc)
 	end
 	if chk==0 then
-		return Duel.GetLocationCountFromEx(tp,tp,e:GetHandler())>0
-			and Duel.IsExistingTarget(s.remfilter,tp,LOCATION_REMOVED,0,3,nil)
+		return Duel.IsExistingTarget(s.remfilter,tp,LOCATION_REMOVED,0,3,nil)
 			and Duel.IsExistingMatchingCard(s.xyzfilter,tp,LOCATION_EXTRA,0,1,nil,e,tp)
 	end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TARGET)
 	local g=Duel.SelectTarget(tp,s.remfilter,tp,LOCATION_REMOVED,0,3,3,nil)
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_EXTRA)
-	Duel.SetOperationInfo(0,CATEGORY_OVERLAY,g,3,tp,0)
 end
 
 function s.op1(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	local tg=Duel.GetChainInfo(0,CHAININFO_TARGET_CARDS)
-	if tg==nil or tg:GetCount()<3 then return end
-	-- 只要还在除外区、且仍与效果相关即可
-	local og=GROUP.New({})
-	for tc in aux.Next(tg) do
-		if tc:IsRelateToEffect(e) and tc:IsLocation(LOCATION_REMOVED) then
-			og[#og+1]=tc
-		end
-	end
-	if og:GetCount()<3 then return end
-
-	if Duel.GetLocationCountFromEx(tp,tp,c)<=0 then return end
+	-- 以「那之后」连接的两段处理并非同时处理：
+	-- 先尽可能特殊召唤超量怪兽，再把仍留在除外区并表侧表示的对象卡叠为素材。
 	if not Duel.IsExistingMatchingCard(s.xyzfilter,tp,LOCATION_EXTRA,0,1,nil,e,tp) then return end
 
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
@@ -140,17 +131,26 @@ function s.op1(e,tp,eg,ep,ev,re,r,rp)
 	local sc=g:GetFirst()
 	if sc==nil then return end
 
-	-- 当作超量召唤特殊召唤（先出场，再叠素材）
-	-- 用 SpecialSummonStep 让"出场"与"叠素材"在同一处理内完成
-	if Duel.SpecialSummonStep(sc,SUMMON_TYPE_XYZ,tp,tp,false,false,POS_FACEUP)==0 then
-		Duel.SpecialSummonComplete()
-		return
+	-- 不经过正常素材召唤手续，以SUMMON_TYPE_XYZ特殊召唤并补全超量召唤手续，
+	-- 这样会被视为「当作超量召唤特殊召唤」。
+	sc:SetMaterial(nil)
+	if Duel.SpecialSummon(sc,SUMMON_TYPE_XYZ,tp,tp,false,false,POS_FACEUP)==0 then return end
+	sc:CompleteProcedure()
+
+	-- 收集对象中仍表侧除外、仍与效果相关的「星辉」卡，在召唤成功的怪兽下面重叠
+	local og=Group.CreateGroup()
+	local tg=Duel.GetChainInfo(0,CHAININFO_TARGET_CARDS)
+	if tg~=nil then
+		for tc in aux.Next(tg) do
+			if tc:IsRelateToEffect(e) and tc:IsLocation(LOCATION_REMOVED) and tc:IsFaceup() then
+				og:AddCard(tc)
+			end
+		end
 	end
-	-- 那之后，把对象卡叠到它下面作为超量素材
-	if sc:IsLocation(LOCATION_MZONE) then
+	if og:GetCount()>0 then
+		Duel.HintSelection(og)
 		Duel.Overlay(sc,og)
 	end
-	Duel.SpecialSummonComplete()
 end
 
 ------------------------------------------------------------

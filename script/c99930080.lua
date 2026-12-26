@@ -127,9 +127,7 @@ function s.cost1(e,tp,eg,ep,ev,re,r,rp,chk)
 			Duel.Remove(sg,POS_FACEUP,REASON_COST)
 		end
 	else
-		-- 选择自己场上1个超量素材，把它除外作为代价。
-		-- 注意：不能用 Duel.RemoveOverlayCard/RemoveOverlayCard，那是"取除"，
-		-- 素材会被送去墓地；这里要的是"除外"，必须对素材卡本身使用 Duel.Remove。
+		-- 选择自己场上1个超量素材，把它除外作为代价（不是取除送去墓地）
 		local og=Duel.GetOverlayGroup(tp,1,0)
 		if og:GetCount()==0 then return end
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)

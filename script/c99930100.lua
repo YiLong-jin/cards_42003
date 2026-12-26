@@ -26,9 +26,9 @@
 
 【②叠放召唤】抽到的卡是「星辉」怪兽时，可以选额外卡组1只
    「星辉」超量怪兽，叠在本卡上当作超量召唤。
-   用 Duel.XyzSummon(tp, sc, nil, Group.FromCards(本卡)) 实现，
-   本卡的素材会一并转移。
-   前提：抽到的卡仍在手卡（未被其他效果移动）。
+   按官方的叠放式超量召唤写法：先把本卡的超量素材转移给新怪兽，
+   再把本卡自身作为超量素材叠在新怪兽下面，以 SUMMON_TYPE_XYZ
+   特殊召唤新怪兽并调用 CompleteProcedure() 完成超量召唤手续。
 --]]
 
 local s,id=GetID()
@@ -132,9 +132,7 @@ function s.cost1(e,tp,eg,ep,ev,re,r,rp,chk)
 			Duel.Remove(sg,POS_FACEUP,REASON_COST)
 		end
 	else
-		-- 选择自己场上1个超量素材，把它除外作为代价。
-		-- 注意：不能用 Duel.RemoveOverlayCard/RemoveOverlayCard，那是"取除"，
-		-- 素材会被送去墓地；这里要的是"除外"，必须对素材卡本身使用 Duel.Remove。
+		-- 选择自己场上1个超量素材，把它除外作为代价（不是取除送去墓地）
 		local og=Duel.GetOverlayGroup(tp,1,0)
 		if og:GetCount()==0 then return end
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)
@@ -179,10 +177,12 @@ function s.tg2(e,tp,eg,ep,ev,re,r,rp,chk)
 	Duel.SetOperationInfo(0,CATEGORY_DRAW,nil,0,tp,1)
 end
 
--- 可叠放的「星辉」超量怪兽（额外卡组）
-function s.ovfilter(c,e,tp)
+-- 可在这张卡上重叠当作超量召唤的「星辉」超量怪兽（额外卡组）
+function s.ovfilter(c,e,tp,mc)
 	return c:IsType(TYPE_XYZ) and c.Savior_Wuwa_Star
+		and (mc==nil or mc:IsCanBeXyzMaterial(c))
 		and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_XYZ,tp,false,false)
+		and Duel.GetLocationCountFromEx(tp,tp,mc,c)>0
 end
 
 function s.op2(e,tp,eg,ep,ev,re,r,rp)
@@ -208,16 +208,28 @@ function s.op2(e,tp,eg,ep,ev,re,r,rp)
 
 	-- 抽到星辉怪兽时，可以叠放召唤1只星辉超量怪兽
 	if not isstar then return end
-	if not c:IsRelateToEffect(e) or not c:IsLocation(LOCATION_MZONE) then return end
-	if Duel.GetLocationCountFromEx(tp,tp,c)<=0 then return end
-	if not Duel.IsExistingMatchingCard(s.ovfilter,tp,LOCATION_EXTRA,0,1,nil,e,tp) then return end
+	if not c:IsRelateToEffect(e) or not c:IsLocation(LOCATION_MZONE)
+		or not c:IsFaceup() or not c:IsControler(tp) then return end
+	if not aux.MustMaterialCheck(c,tp,EFFECT_MUST_BE_XMATERIAL) then return end
+	if not Duel.IsExistingMatchingCard(s.ovfilter,tp,LOCATION_EXTRA,0,1,nil,e,tp,c) then return end
 	if not Duel.SelectYesNo(tp,aux.Stringid(id,2)) then return end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
-	local g=Duel.SelectMatchingCard(tp,s.ovfilter,tp,LOCATION_EXTRA,0,1,1,nil,e,tp)
+	local g=Duel.SelectMatchingCard(tp,s.ovfilter,tp,LOCATION_EXTRA,0,1,1,nil,e,tp,c)
 	local sc=g:GetFirst()
 	if sc==nil then return end
-	-- 在这张卡上重叠，当作超量召唤
-	Duel.XyzSummon(tp,sc,nil,Group.FromCards(c))
+
+	-- 把这张卡自身的超量素材先转移给要出场的怪兽
+	local mg=c:GetOverlayGroup()
+	if mg:GetCount()>0 then
+		Duel.Overlay(sc,mg)
+	end
+	-- 把「永世灼樱 绯雪」这张卡本身叠在下面作为超量素材
+	sc:SetMaterial(Group.FromCards(c))
+	Duel.Overlay(sc,Group.FromCards(c))
+	-- 从额外卡组特殊召唤并补全手续：当作超量召唤
+	if Duel.SpecialSummon(sc,SUMMON_TYPE_XYZ,tp,tp,false,false,POS_FACEUP)>0 then
+		sc:CompleteProcedure()
+	end
 end
 
 -- 供其他「星辉」卡脚本复用
