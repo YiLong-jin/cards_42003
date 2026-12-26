@@ -1,4 +1,4 @@
---解封灵使 希塔
+--解封灵使 燎原的希塔
 function c10700433.initial_effect(c)
 	--spsummon proc
 	local e1=Effect.CreateEffect(c)
@@ -12,7 +12,8 @@ function c10700433.initial_effect(c)
 	e1:SetCondition(c10700433.spcon)
 	e1:SetOperation(c10700433.spop)
 	e1:SetValue(SUMMON_VALUE_SELF)
-	c:RegisterEffect(e1)  
+	c:RegisterEffect(e1)
+	--spsummon proc
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(10700433,1))
 	e2:SetType(EFFECT_TYPE_FIELD)
@@ -24,44 +25,32 @@ function c10700433.initial_effect(c)
 	e2:SetCondition(c10700433.spcon2)
 	e2:SetOperation(c10700433.spop2)
 	e2:SetValue(SUMMON_VALUE_SELF)
-	c:RegisterEffect(e2)  
-	--flip
+	c:RegisterEffect(e2)
+	--②
 	local e3=Effect.CreateEffect(c)
-	e3:SetDescription(aux.Stringid(10700433,2))
-	e3:SetCategory(CATEGORY_CONTROL)
-	e3:SetProperty(EFFECT_FLAG_CARD_TARGET)
-	e3:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_FLIP)
-	e3:SetTarget(c10700433.target)
-	e3:SetOperation(c10700433.operation)
+	e3:SetDescription(aux.Stringid(10700433,3))
+	e3:SetCategory(CATEGORY_DESTROY)
+	e3:SetType(EFFECT_TYPE_QUICK_O)
+	e3:SetCode(EVENT_CHAINING)
+	e3:SetProperty(EFFECT_FLAG_SET_AVAILABLE)
+	e3:SetRange(LOCATION_MZONE)
+	e3:SetCondition(c10700433.qcon)
+	e3:SetCost(c10700433.qcost)
+	e3:SetTarget(c10700433.qtg)
+	e3:SetOperation(c10700433.qop)
 	c:RegisterEffect(e3)
-	--destory
+	--flip
 	local e4=Effect.CreateEffect(c)
-	e4:SetDescription(aux.Stringid(10700433,3))
-	e4:SetCategory(CATEGORY_DESTROY)
-	e4:SetType(EFFECT_TYPE_QUICK_O)
-	e4:SetCode(EVENT_CHAINING)
-	e4:SetProperty(EFFECT_FLAG_SET_AVAILABLE+EFFECT_FLAG_CARD_TARGET)  
-	e4:SetRange(LOCATION_MZONE)
-	e4:SetCountLimit(1,10700434)
-	e4:SetCondition(c10700433.descon)
-	e4:SetCost(c10700433.descost)
-	e4:SetTarget(c10700433.destg)
-	e4:SetOperation(c10700433.desop)
+	e4:SetDescription(aux.Stringid(10700433,2))
+	e4:SetCategory(CATEGORY_CONTROL)
+	e4:SetProperty(EFFECT_FLAG_CARD_TARGET)
+	e4:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_FLIP)
+	e4:SetTarget(c10700433.target)
+	e4:SetOperation(c10700433.operation)
 	c:RegisterEffect(e4)
-	--tohand
-	local e5=Effect.CreateEffect(c)
-	e5:SetDescription(aux.Stringid(10700433,4))
-	e5:SetCategory(CATEGORY_TOHAND+CATEGORY_SEARCH)
-	e5:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
-	e5:SetCode(EVENT_REMOVE)
-	e5:SetProperty(EFFECT_FLAG_DAMAGE_STEP+EFFECT_FLAG_DELAY)
-	e5:SetCountLimit(1,10700434)
-	e5:SetTarget(c10700433.thtg)
-	e5:SetOperation(c10700433.thop)
-	c:RegisterEffect(e5)
 end
-function c10700433.spfilter1(c,tp)
-	return c:IsCode(759393) and c:IsAbleToGraveAsCost() and Duel.GetMZoneCount(c:GetControler(),c)>0 and c:IsLocation(LOCATION_HAND)
+function c10700433.spfilter1(c,ft)
+	return c:IsCode(759393) and c:IsAbleToGraveAsCost() and Duel.GetMZoneCount(c:GetControler())>0
 end
 function c10700433.spcon(e,c)
 	if c==nil then return true end
@@ -84,7 +73,7 @@ function c10700433.spop(e,tp,eg,ep,ev,re,r,rp,c)
 	Duel.RegisterEffect(e1,tp)
 end
 function c10700433.spfilter2(c)
-	return c:IsAttribute(ATTRIBUTE_FIRE) and (c:IsLocation(LOCATION_GRAVE) or c:IsFaceup()) and c:IsAbleToRemoveAsCost()
+	return c:IsType(TYPE_MONSTER) and c:IsAttribute(ATTRIBUTE_FIRE) and (c:IsLocation(LOCATION_GRAVE) or c:IsFaceup()) and c:IsAbleToRemoveAsCost()
 end
 function c10700433.fselect(g,tp)
 	return Duel.GetMZoneCount(tp,g)>0 and g:IsExists(Card.IsRace,1,nil,RACE_SPELLCASTER)
@@ -117,27 +106,37 @@ function c10700433.adjustop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetOwner()
 	Duel.ConfirmCards(1-tp,c)
 end
-function c10700433.thfilter(c)
-	return ((c:IsType(TYPE_MONSTER) and c:IsRace(RACE_SPELLCASTER) and c:IsAttribute(ATTRIBUTE_FIRE) and c:IsDefense(1500) and not c:IsCode(10700433)) or c:IsSetCard(0xc0)) and c:IsAbleToHand()
-end
-function c10700433.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	if chk==0 then return Duel.IsExistingMatchingCard(c10700433.thfilter,tp,LOCATION_DECK,0,1,nil) end
-	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK)
-end
-function c10700433.thop(e,tp,eg,ep,ev,re,r,rp)
-	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
-	local g=Duel.SelectMatchingCard(tp,c10700433.thfilter,tp,LOCATION_DECK,0,1,1,nil)
-	if g:GetCount()>0 then
-		Duel.SendtoHand(g,nil,REASON_EFFECT)
-		Duel.ConfirmCards(1-tp,g)
+
+function c10700433.qcon(e,tp,eg,ep,ev,re,r,rp)
+	local function has(cat)
+		return Duel.GetOperationInfo(ev,cat) or re:IsHasCategory(cat)
 	end
+	return has(CATEGORY_DAMAGE) or has(CATEGORY_DESTROY)
 end
+function c10700433.qcost(e,tp,eg,ep,ev,re,r,rp,chk)
+	local c=e:GetHandler()
+	if chk==0 then return c:IsFacedown() and not c:IsStatus(STATUS_BATTLE_DESTROYED)
+		and not c:IsHasEffect(EFFECT_CANNOT_CHANGE_POSITION) end
+	Duel.ChangePosition(c,POS_FACEUP_ATTACK)
+end
+
+function c10700433.qtg(e,tp,eg,ep,ev,re,r,rp,chk)
+	if chk==0 then return Duel.IsExistingMatchingCard(aux.TRUE,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,nil) end
+	Duel.SetOperationInfo(0,CATEGORY_DESTROY,nil,1,PLAYER_ALL,LOCATION_ONFIELD)
+end
+function c10700433.qop(e,tp,eg,ep,ev,re,r,rp)
+	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)
+	local g=Duel.SelectMatchingCard(tp,aux.TRUE,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,1,nil)
+	if g:GetCount()==0 then return end
+	Duel.Destroy(g,REASON_EFFECT)
+end
+--③
 function c10700433.filter(c)
 	return c:IsFaceup() and c:IsAbleToChangeControler()
 end
 function c10700433.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(1-tp) and c10700433.filter(chkc) end
-	if chk==0 then return true end
+	if chk==0 then return Duel.IsExistingTarget(c10700433.filter,tp,0,LOCATION_MZONE,1,nil) end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_CONTROL)
 	local g=Duel.SelectTarget(tp,c10700433.filter,tp,0,LOCATION_MZONE,1,1,nil)
 	Duel.SetOperationInfo(0,CATEGORY_CONTROL,g,g:GetCount(),0,0)
@@ -161,28 +160,4 @@ function c10700433.ctcon(e)
 	local c=e:GetOwner()
 	local h=e:GetHandler()
 	return c:IsHasCardTarget(h)
-end
-function c10700433.descon(e,tp,eg,ep,ev,re,r,rp)
-	local ex,tg,tc=Duel.GetOperationInfo(ev,CATEGORY_DESTROY)
-	local ex5,g5,gc5,dp5,dv5=Duel.GetOperationInfo(ev,CATEGORY_DAMAGE)
-	return (ex5 and (re:IsActiveType(TYPE_MONSTER) or re:IsHasType(EFFECT_TYPE_ACTIVATE))) or (ex and tg~=nil and tc>0)
-end
-function c10700433.descost(e,tp,eg,ep,ev,re,r,rp,chk)  
-	local c=e:GetHandler()
-	if chk==0 then return c:IsFacedown() end  
-	local pos=Duel.SelectPosition(tp,c,POS_FACEUP_ATTACK)  
-	Duel.ChangePosition(c,pos)
-end  
-function c10700433.destg(e,tp,eg,ep,ev,re,r,rp,chk)
-	if chk==0 then return Duel.IsExistingMatchingCard(nil,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,nil) end
-	local g=Duel.GetMatchingGroup(nil,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,nil)
-	Duel.SetOperationInfo(0,CATEGORY_DESTROY,g,1,0,0)
-end
-function c10700433.desop(e,tp,eg,ep,ev,re,r,rp)
-	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)
-	local g=Duel.SelectMatchingCard(tp,nil,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,1,nil)
-	if g:GetCount()>0 then
-		Duel.HintSelection(g)
-		Duel.Destroy(g,REASON_EFFECT)
-	end
 end

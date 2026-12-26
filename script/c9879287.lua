@@ -33,7 +33,7 @@ function c9879287.initial_effect(c)
 	c:RegisterEffect(e2)
 end
 function c9879287.f(c)
-	return c:IsFaceup() and c:IsSetCard(0x1661)
+	return c:IsFaceup() and c:IsSetCard(0x1661) and not c:IsType(TYPE_LINK)
 end
 function c9879287.spcon(e)
 	local tp=e:GetHandlerPlayer()

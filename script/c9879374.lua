@@ -37,17 +37,6 @@ function c9879374.spop1(e,tp,eg,ep,ev,re,r,rp)
 	local sg=g:Select(tp,1,1,nil) 
 	Duel.SpecialSummon(sg,0,tp,tp,false,false,POS_FACEUP)
 	end 
-	 local e2=Effect.CreateEffect(e:GetHandler())
-		e2:SetType(EFFECT_TYPE_FIELD)
-		e2:SetCode(EFFECT_CANNOT_SPECIAL_SUMMON)
-		e2:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
-		e2:SetTargetRange(1,0)
-		e2:SetTarget(c9879374.splimit)
-		e2:SetReset(RESET_PHASE+PHASE_END)
-		Duel.RegisterEffect(e2,tp)
-end
-function c9879374.splimit(e,c)
-	return not c:GetAttack()==c:GetDefense()
 end
 function c9879374.thfilter(c)
 	return  c:IsType(TYPE_SPELL) and c:IsAbleToGrave()  and c:IsFaceup()
