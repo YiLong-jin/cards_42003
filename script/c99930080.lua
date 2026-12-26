@@ -104,7 +104,7 @@ end
 
 function s.cost1(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then
-		if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return false end
+		-- ①是把自己送去墓地并检索，不特殊召唤怪兽，不需要怪兽区有空位
 		return Duel.IsExistingMatchingCard(s.gyfilter,tp,LOCATION_GRAVE,0,1,nil)
 			or hasoverlay(tp)
 	end
